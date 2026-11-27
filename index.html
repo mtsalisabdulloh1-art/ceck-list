@@ -3,16 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Panel Data Siswa & Mata Pelajaran (Realtime DB)</title>
+    <title>Panel Data Siswa & Mata Pelajaran</title>
     <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
-    
-    <!-- Firebase SDKs (Compat version untuk Realtime Database) -->
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-analytics-compat.js"></script>
 
     <style>
-        /* CSS SAMA PERSIS SEPERTI SEBELUMNYA (Tidak ada perubahan tampilan) */
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
         body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 30px 15px; }
         .container { max-width: 1200px; margin: 0 auto; }
@@ -35,11 +32,8 @@
         .btn-primary { background: #667eea; color: white; }
         .btn-primary:hover:not(:disabled) { background: #5568d3; transform: translateY(-2px); }
         .btn-success { background: #27ae60; color: white; }
-        .btn-success:hover:not(:disabled) { background: #229954; }
         .btn-danger { background: #e74c3c; color: white; padding: 6px 12px; font-size: 13px; }
-        .btn-danger:hover:not(:disabled) { background: #c0392b; }
         .btn-warning { background: #f39c12; color: white; }
-        .btn-warning:hover:not(:disabled) { background: #e67e22; }
         .btn-secondary { background: #95a5a6; color: white; }
         .tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid rgba(255,255,255,0.3); flex-wrap: wrap; }
         .tab { padding: 10px 20px; cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.3s; font-weight: 600; color: rgba(255,255,255,0.7); }
@@ -61,8 +55,8 @@
         .cell-x { background-color: #FFCDD2 !important; color: #C62828; font-weight: bold; }
         .cell-empty { background-color: #FFFFFF !important; color: #CCCCCC; }
         tbody tr:nth-child(even) td.cell-empty { background-color: #F9F9F9 !important; }
-        .clickable-cell { cursor: pointer; user-select: none; transition: background-color 0.2s; }
-        .clickable-cell:active { transform: scale(0.95); }
+        .clickable-cell { cursor: pointer; user-select: none; transition: transform 0.1s; }
+        .clickable-cell:active { transform: scale(0.9); }
         .filter-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 15px; padding: 15px; background: #f8f9ff; border-radius: 8px; }
         .stats { display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; }
         .stat-item { background: #f0f2ff; padding: 8px 15px; border-radius: 8px; font-size: 14px; color: #555; }
@@ -71,8 +65,7 @@
         .file-input { display: none; }
         .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.6); z-index: 1000; justify-content: center; align-items: center; }
         .modal-overlay.active { display: flex; }
-        .modal { background: white; border-radius: 16px; padding: 30px; max-width: 500px; width: 90%; animation: slideDown 0.3s ease; }
-        @keyframes slideDown { from { transform: translateY(-30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .modal { background: white; border-radius: 16px; padding: 30px; max-width: 500px; width: 90%; }
         .radio-option { display: flex; align-items: center; gap: 10px; padding: 12px; background: #f8f9ff; border: 2px solid #e0e0e0; border-radius: 8px; margin-bottom: 10px; cursor: pointer; }
         .radio-option.selected { background: #eef1ff; border-color: #667eea; }
         .kelas-select-wrapper { margin-top: 10px; display: none; }
@@ -90,19 +83,21 @@
         .spinner { border: 4px solid rgba(255,255,255,0.3); border-top: 4px solid white; border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite; margin-bottom: 15px; }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
         .inline-loading { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(0,0,0,0.1); border-top-color: #667eea; border-radius: 50%; animation: spin 0.8s linear infinite; margin-left: 8px; vertical-align: middle; }
+        @keyframes flash { 0% { transform: scale(1.3); } 100% { transform: scale(1); } }
+        .cell-flash { animation: flash 0.2s ease-out; }
     </style>
 </head>
 <body>
     <div class="loading-overlay" id="initialLoading">
         <div class="spinner"></div>
-        <p>Memuat data dari Firebase Realtime Database...</p>
+        <p>Memuat data...</p>
     </div>
 
     <div class="container">
         <h1>📚 Panel Data Siswa & Mata Pelajaran</h1>
         <div class="connection-status" id="connectionStatus">
             <span class="status-dot status-loading"></span>
-            <span>Menghubungkan ke Firebase...</span>
+            <span>Menghubungkan...</span>
         </div>
 
         <div class="tabs">
@@ -111,7 +106,7 @@
             <div class="tab" onclick="switchTab('absensi')">📋 Panel Absensi</div>
         </div>
 
-        <!-- TAB 1: DATA SISWA -->
+        <!-- TAB SISWA -->
         <div id="tab-siswa" class="tab-content active">
             <div class="card">
                 <h2>Form Input / Upload Siswa</h2>
@@ -128,16 +123,14 @@
                     </div>
                     <button type="submit" class="btn btn-primary" id="btnSubmitSiswa">➕ Tambah Manual</button>
                 </form>
-
                 <div class="upload-area" onclick="document.getElementById('fileExcel').click()">
                     <p>📁 <strong>Klik untuk upload Excel</strong></p>
                     <p style="font-size: 12px; color: #666;">Format: Kolom A = Nama, Kolom B = Kelas</p>
-                    <p style="font-size: 12px; color: #999; margin-top:4px;">⚠️ Data duplikat akan otomatis dilewati</p>
+                    <p style="font-size: 12px; color: #999; margin-top:4px;">⚠️ Data duplikat otomatis dilewati</p>
                     <input type="file" id="fileExcel" class="file-input" accept=".xlsx,.xls" onchange="handleFileUpload(event)">
                 </div>
                 <div id="uploadStatus" style="margin-top: 10px;"></div>
             </div>
-
             <div class="card">
                 <h2>Daftar Siswa</h2>
                 <div class="stats" id="statsSiswa"></div>
@@ -152,42 +145,34 @@
             </div>
         </div>
 
-        <!-- TAB 2: MATA PELAJARAN -->
+        <!-- TAB MAPEL -->
         <div id="tab-mapel" class="tab-content">
             <div class="card">
                 <h2>Form Mata Pelajaran</h2>
                 <div id="alertMapel" class="alert"></div>
-                <div class="hint-box">
-                    💡 <strong>Aturan:</strong> Isi minimal salah satu antara <b>Nama</b> atau <b>Kode</b>. 
-                    Jika hanya Nama yang diisi, Kode akan otomatis dibuat. 
-                    Jika hanya Kode yang diisi, Nama akan otomatis mengikuti Kode.
-                </div>
-
+                <div class="hint-box">💡 Isi minimal salah satu: <b>Nama</b> atau <b>Kode</b>. Yang kosong akan otomatis diisi.</div>
                 <form id="formMapel">
                     <div class="form-group">
-                        <label>Nama Mata Pelajaran <span style="color:#999; font-weight:normal;">(opsional jika kode diisi)</span></label>
+                        <label>Nama Mata Pelajaran <span style="color:#999;font-weight:normal;">(opsional)</span></label>
                         <input type="text" id="namaMapel" placeholder="Contoh: Matematika">
-                        <div class="hint">Jika dikosongkan, nama akan otomatis sama dengan kode</div>
                     </div>
                     <div class="form-group">
-                        <label>Kode Mapel <span style="color:#999; font-weight:normal;">(opsional jika nama diisi)</span></label>
+                        <label>Kode Mapel <span style="color:#999;font-weight:normal;">(opsional)</span></label>
                         <input type="text" id="kodeMapel" placeholder="Contoh: MTK">
-                        <div class="hint">Jika dikosongkan, kode akan otomatis diambil dari 3 huruf pertama nama</div>
                     </div>
                     <div style="margin-bottom: 15px; padding: 10px; background: #f8f9ff; border-radius: 8px;">
                         <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
                             <input type="checkbox" id="semuaKelas" onchange="toggleKelasInput()">
-                            <strong>Berlaku untuk SEMUA kelas & siswa</strong>
+                            <strong>Berlaku untuk SEMUA kelas</strong>
                         </label>
                     </div>
                     <div class="form-group" id="groupKelasMapel">
-                        <label>Pilih Kelas Spesifik (Pisahkan koma jika banyak)</label>
+                        <label>Kelas Spesifik (pisahkan koma)</label>
                         <input type="text" id="kelasMapel" placeholder="Contoh: X IPA 1, X IPA 2" list="listKelas">
                     </div>
                     <button type="submit" class="btn btn-success" id="btnSubmitMapel">➕ Simpan Mapel</button>
                 </form>
             </div>
-
             <div class="card">
                 <h2>Daftar Mata Pelajaran</h2>
                 <div class="table-wrapper">
@@ -201,26 +186,23 @@
             </div>
         </div>
 
-        <!-- TAB 3: PANEL ABSENSI -->
+        <!-- TAB ABSENSI -->
         <div id="tab-absensi" class="tab-content">
             <div class="card">
-                <h2>📋 Panel Absensi (Klik untuk Mengubah)</h2>
-                <div class="hint-box">
-                    💡 <strong>Cara Menggunakan:</strong> Klik langsung pada sel mata pelajaran. 
-                    Urutan perubahan: <strong>-</strong> (Awal) → <strong>X</strong> (Klik 1) → <strong>V</strong> (Klik 2) → <strong>-</strong> (Klik 3).
-                </div>
+                <h2>📋 Panel Absensi</h2>
+                <div class="hint-box">💡 Klik sel: <strong>-</strong> → <strong>X</strong> → <strong>V</strong> → <strong>-</strong></div>
                 <div class="legend">
-                    <span><div class="legend-box" style="background:#FFFFFF; color:#ccc; display:flex; align-items:center; justify-content:center; font-size:12px;">-</div> Awal / Kosong</span>
-                    <span><div class="legend-box" style="background:#FFCDD2"></div> X (Tidak)</span>
-                    <span><div class="legend-box" style="background:#FFFF00"></div> V (Ya)</span>
+                    <span><div class="legend-box" style="background:#FFFFFF; color:#ccc; display:flex; align-items:center; justify-content:center; font-size:12px;">-</div> Kosong</span>
+                    <span><div class="legend-box" style="background:#FFCDD2"></div> X (Merah Muda)</span>
+                    <span><div class="legend-box" style="background:#FFFF00"></div> V (Kuning)</span>
                 </div>
                 <div class="filter-bar">
-                    <input type="text" id="searchNama" placeholder="Cari Nama Siswa..." oninput="renderAbsensi()" style="padding:8px; border:1px solid #ccc; border-radius:4px; flex:1; min-width:150px;">
+                    <input type="text" id="searchNama" placeholder="Cari Nama..." oninput="debouncedRender()" style="padding:8px; border:1px solid #ccc; border-radius:4px; flex:1; min-width:150px;">
                     <select id="filterKelas" onchange="renderAbsensi()" style="padding:8px; border:1px solid #ccc; border-radius:4px; min-width:150px;">
                         <option value="all">Semua Kelas</option>
                     </select>
                     <div style="flex-grow:1;"></div>
-                    <button class="btn btn-warning" onclick="openDownloadModal()">📥 Download Excel</button>
+                    <button class="btn btn-warning" onclick="openDownloadModal()">📥 Download</button>
                     <button class="btn btn-secondary" onclick="window.print()">🖨️ Print</button>
                 </div>
                 <div class="stats" id="statsAbsensi"></div>
@@ -233,26 +215,24 @@
                                 <th class="kelas-kolom">Kelas</th>
                             </tr>
                         </thead>
-                        <tbody id="bodyAbsensi">
-                            <tr><td colspan="3" style="padding:20px;">Belum ada data.</td></tr>
-                        </tbody>
+                        <tbody id="bodyAbsensi"></tbody>
                     </table>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- MODAL DOWNLOAD -->
+    <!-- MODAL -->
     <div class="modal-overlay" id="downloadModal">
         <div class="modal">
-            <h3 style="margin-bottom:15px; border-bottom:2px solid #667eea; padding-bottom:10px;">📥 Opsi Download Excel</h3>
+            <h3 style="margin-bottom:15px; border-bottom:2px solid #667eea; padding-bottom:10px;">📥 Download Excel</h3>
             <div class="radio-option selected" onclick="selectRadio('all')" id="optAllDiv">
                 <input type="radio" name="dlType" value="all" checked>
-                <label><strong>Semua Kelas</strong><br><small>Download seluruh data absensi</small></label>
+                <label><strong>Semua Kelas</strong></label>
             </div>
             <div class="radio-option" onclick="selectRadio('specific')" id="optSpecDiv">
                 <input type="radio" name="dlType" value="specific">
-                <label><strong>Kelas Tertentu</strong><br><small>Download per kelas saja</small></label>
+                <label><strong>Kelas Tertentu</strong></label>
             </div>
             <div class="kelas-select-wrapper" id="modalKelasWrapper">
                 <select id="modalKelasSelect" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:4px;">
@@ -261,163 +241,172 @@
             </div>
             <div style="margin-top:20px; text-align:right;">
                 <button class="btn btn-secondary" onclick="closeDownloadModal()">Batal</button>
-                <button class="btn btn-warning" onclick="confirmDownload()">Download Sekarang</button>
+                <button class="btn btn-warning" onclick="confirmDownload()">Download</button>
             </div>
         </div>
     </div>
 
     <script>
-        // ============ FIREBASE CONFIGURATION ============
+        // ============ FIREBASE CONFIG (BARU - Singapore) ============
         const firebaseConfig = {
-            apiKey: "AIzaSyDPBiaBlgoXptxPXeDYjgHgnIOI-lNGLrM",
-            authDomain: "ceck-list-1.firebaseapp.com",
-            projectId: "ceck-list-1",
-            storageBucket: "ceck-list-1.firebasestorage.app",
-            messagingSenderId: "240800980551",
-            appId: "1:240800980551:web:24677213ad23b4fa4a9b62",
-            measurementId: "G-JHQE1TXMSD"
+            apiKey: "AIzaSyDNnJgoY_yCWNR7Vdj-SpmzH5tjGv5GWwk",
+            authDomain: "ceck-list-fb28b.firebaseapp.com",
+            databaseURL: "https://ceck-list-fb28b-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "ceck-list-fb28b",
+            storageBucket: "ceck-list-fb28b.firebasestorage.app",
+            messagingSenderId: "999534745712",
+            appId: "1:999534745712:web:2f2cb2efbb026b863e3cb5",
+            measurementId: "G-W92SQB04BB"
         };
 
-        // Initialize Firebase (Realtime Database)
-        const app = firebase.initializeApp(firebaseConfig);
-        const analytics = firebase.analytics();
-        const db = firebase.database(); // GANTI: Menggunakan Realtime Database
+        console.log('🔥 Initializing Firebase (Singapore region)...');
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
 
-        // ============ STATE MANAGEMENT ============
+        // Monitor koneksi real-time
+        db.ref('.info/connected').on('value', (snap) => {
+            console.log('📡 Connection:', snap.val() ? 'CONNECTED ✓' : 'DISCONNECTED ✗');
+        });
+
+        // ============ STATE ============
         let dataSiswa = [];
         let dataMapel = [];
-        let attendanceState = {}; 
+        let attendanceState = {};
 
-        // ============ FIREBASE HELPERS ============
+        // ============ HELPERS ============
         function updateConnectionStatus(status, message) {
             const el = document.getElementById('connectionStatus');
-            const dotClass = { 'connected': 'status-connected', 'disconnected': 'status-disconnected', 'loading': 'status-loading' }[status] || 'status-loading';
+            const dotClass = { 'connected': 'status-connected', 'disconnected': 'status-disconnected', 'loading': 'status-loading' }[status];
             el.innerHTML = `<span class="status-dot ${dotClass}"></span><span>${message}</span>`;
         }
 
-        function safeDocId(str) {
+        function safeId(str) {
             return encodeURIComponent(str.toLowerCase().replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_]/g, ''));
         }
 
-        function attendanceDocId(nama, kode) {
-            return `abs_${safeDocId(nama)}__${safeDocId(kode)}`;
+        function attendanceKey(nama, kode) {
+            return `${nama}|${kode}`;
         }
 
-        // ============ INITIAL DATA LOAD ============
+        function showAlert(id, msg, type) {
+            const el = document.getElementById(id);
+            el.textContent = msg;
+            el.className = `alert alert-${type}`;
+            el.style.display = 'block';
+            setTimeout(() => el.style.display = 'none', 3000);
+        }
+
+        // ============ LOAD DATA (dengan timeout) ============
         async function loadInitialData() {
-            updateConnectionStatus('loading', 'Memuat data dari Realtime Database...');
+            console.time('⏱️ Total load');
+            updateConnectionStatus('loading', 'Memuat data dari Singapore...');
+            
+            const timeout = (ms) => new Promise((_, rej) => 
+                setTimeout(() => rej(new Error(`Timeout ${ms/1000}s - cek koneksi/rules`)), ms)
+            );
+
             try {
-                const [siswaSnap, mapelSnap, absensiSnap] = await Promise.all([
-                    db.ref('siswa').once('value'),
-                    db.ref('mapel').once('value'),
-                    db.ref('absensi').once('value')
+                const [s, m, a] = await Promise.all([
+                    Promise.race([db.ref('siswa').once('value'), timeout(15000)]),
+                    Promise.race([db.ref('mapel').once('value'), timeout(15000)]),
+                    Promise.race([db.ref('absensi').once('value'), timeout(15000)])
                 ]);
 
+                console.log('✓ Data loaded:', s.numChildren(), 'siswa,', m.numChildren(), 'mapel,', a.numChildren(), 'absensi');
+
                 dataSiswa = [];
-                if (siswaSnap.exists()) {
-                    siswaSnap.forEach(child => {
-                        dataSiswa.push({ id: child.key, ...child.val() });
-                    });
-                }
+                if (s.exists()) s.forEach(c => dataSiswa.push({ id: c.key, ...c.val() }));
 
                 dataMapel = [];
-                if (mapelSnap.exists()) {
-                    mapelSnap.forEach(child => {
-                        dataMapel.push({ id: child.key, ...child.val() });
-                    });
-                }
+                if (m.exists()) m.forEach(c => dataMapel.push({ id: c.key, ...c.val() }));
 
                 attendanceState = {};
-                if (absensiSnap.exists()) {
-                    absensiSnap.forEach(child => {
-                        const d = child.val();
-                        attendanceState[`${d.namaSiswa}|${d.kodeMapel}`] = d.value || "";
-                    });
-                }
+                if (a.exists()) a.forEach(c => {
+                    const d = c.val();
+                    attendanceState[attendanceKey(d.namaSiswa, d.kodeMapel)] = d.value || "";
+                });
 
-                updateConnectionStatus('connected', `Terhubung • ${dataSiswa.length} siswa, ${dataMapel.length} mapel`);
+                console.timeEnd('⏱️ Total load');
+                updateConnectionStatus('connected', `✓ ${dataSiswa.length} siswa, ${dataMapel.length} mapel`);
                 renderSiswa();
                 renderMapel();
                 updateKelasDropdowns();
                 renderAbsensi();
-
-            } catch (error) {
-                console.error('Error loading data:', error);
-                updateConnectionStatus('disconnected', 'Gagal terhubung: ' + error.message);
+            } catch (e) {
+                console.error('❌ Load error:', e);
+                updateConnectionStatus('disconnected', '❌ ' + e.message);
+                document.getElementById('initialLoading').innerHTML = `
+                    <div style="background:white; padding:30px; border-radius:12px; max-width:500px; text-align:left; color:#333;">
+                        <h2 style="color:#e74c3c; margin-bottom:15px;">❌ Gagal Terhubung</h2>
+                        <p style="margin-bottom:10px;"><strong>Error:</strong> ${e.message}</p>
+                        <hr style="margin:15px 0;">
+                        <p style="font-weight:bold;">Cek di Firebase Console:</p>
+                        <ol style="line-height:1.8; padding-left:20px;">
+                            <li>Realtime Database sudah dibuat?</li>
+                            <li>Rules sudah di-publish?</li>
+                            <li>Koneksi internet stabil?</li>
+                        </ol>
+                        <button onclick="location.reload()" style="margin-top:15px; padding:10px 20px; background:#667eea; color:white; border:none; border-radius:6px; cursor:pointer;">🔄 Coba Lagi</button>
+                    </div>
+                `;
             } finally {
-                document.getElementById('initialLoading').classList.add('hidden');
+                if (!document.getElementById('initialLoading').innerHTML.includes('Gagal')) {
+                    document.getElementById('initialLoading').classList.add('hidden');
+                }
             }
         }
 
         document.addEventListener('DOMContentLoaded', () => {
             loadInitialData();
             toggleKelasInput();
+            setupAbsensiDelegation();
         });
 
-        function switchTab(tabId) {
+        function switchTab(id) {
             document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
             document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
             const tabs = ['siswa', 'mapel', 'absensi'];
-            document.querySelectorAll('.tab')[tabs.indexOf(tabId)].classList.add('active');
-            document.getElementById('tab-' + tabId).classList.add('active');
-            if(tabId === 'absensi') renderAbsensi();
+            document.querySelectorAll('.tab')[tabs.indexOf(id)].classList.add('active');
+            document.getElementById('tab-' + id).classList.add('active');
+            if (id === 'absensi') renderAbsensi();
         }
 
         function updateKelasDropdowns() {
-            const uniqueKelas = [...new Set(dataSiswa.map(s => s.kelas))].sort();
-            document.getElementById('listKelas').innerHTML = uniqueKelas.map(k => `<option value="${k}">`).join('');
-            const filterSel = document.getElementById('filterKelas');
-            const currentFilter = filterSel.value;
-            filterSel.innerHTML = '<option value="all">Semua Kelas</option>' + uniqueKelas.map(k => `<option value="${k}">${k}</option>`).join('');
-            filterSel.value = currentFilter;
-            const modalSel = document.getElementById('modalKelasSelect');
-            modalSel.innerHTML = '<option value="">-- Pilih Kelas --</option>' + uniqueKelas.map(k => `<option value="${k}">${k}</option>`).join('');
+            const k = [...new Set(dataSiswa.map(s => s.kelas))].sort();
+            document.getElementById('listKelas').innerHTML = k.map(x => `<option value="${x}">`).join('');
+            const f = document.getElementById('filterKelas');
+            const cur = f.value;
+            f.innerHTML = '<option value="all">Semua Kelas</option>' + k.map(x => `<option value="${x}">${x}</option>`).join('');
+            f.value = cur;
+            const m = document.getElementById('modalKelasSelect');
+            m.innerHTML = '<option value="">-- Pilih --</option>' + k.map(x => `<option value="${x}">${x}</option>`).join('');
         }
 
-        function showAlert(elementId, message, type) {
-            const alert = document.getElementById(elementId);
-            alert.textContent = message;
-            alert.className = `alert alert-${type}`;
-            alert.style.display = 'block';
-            setTimeout(() => { alert.style.display = 'none'; }, 4000);
-        }
-
-        // ============ SISWA LOGIC (REALTIME DB) ============
-        function isSiswaExists(nama, kelas) {
-            return dataSiswa.some(s => s.nama.toLowerCase() === nama.toLowerCase() && s.kelas.toUpperCase() === kelas.toUpperCase());
-        }
-
+        // ============ SISWA ============
         document.getElementById('formSiswa').addEventListener('submit', async (e) => {
             e.preventDefault();
             const nama = document.getElementById('nama').value.trim();
             const kelas = document.getElementById('kelas').value.trim().toUpperCase();
             const btn = document.getElementById('btnSubmitSiswa');
-            
-            if(!nama || !kelas) return;
-            if (isSiswaExists(nama, kelas)) {
-                showAlert('alertSiswa', `⚠️ Data "${nama}" di kelas "${kelas}" sudah ada!`, 'warning');
+            if (!nama || !kelas) return;
+            if (dataSiswa.some(s => s.nama.toLowerCase() === nama.toLowerCase() && s.kelas === kelas)) {
+                showAlert('alertSiswa', `⚠️ "${nama}" di "${kelas}" sudah ada!`, 'warning');
                 return;
             }
-
             btn.disabled = true;
             btn.innerHTML = '<span class="inline-loading"></span> Menyimpan...';
-
             try {
-                const docId = safeDocId(`${nama}_${kelas}`);
-                const siswaData = { nama, kelas, createdAt: firebase.database.ServerValue.TIMESTAMP };
-                
-                await db.ref('siswa/' + docId).set(siswaData);
-                
-                dataSiswa.push({ id: docId, ...siswaData });
+                const id = safeId(`${nama}_${kelas}`);
+                await db.ref('siswa/' + id).set({ nama, kelas, createdAt: firebase.database.ServerValue.TIMESTAMP });
+                dataSiswa.push({ id, nama, kelas });
                 renderSiswa();
                 renderAbsensi();
                 updateKelasDropdowns();
                 e.target.reset();
-                showAlert('alertSiswa', '✅ Siswa berhasil ditambahkan!', 'success');
-                updateConnectionStatus('connected', `Terhubung • ${dataSiswa.length} siswa, ${dataMapel.length} mapel`);
-            } catch (error) {
-                console.error('Error:', error);
-                showAlert('alertSiswa', '❌ Gagal: ' + error.message, 'error');
+                showAlert('alertSiswa', '✅ Berhasil!', 'success');
+                updateConnectionStatus('connected', `✓ ${dataSiswa.length} siswa, ${dataMapel.length} mapel`);
+            } catch (err) {
+                showAlert('alertSiswa', '❌ ' + err.message, 'error');
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = '➕ Tambah Manual';
@@ -426,194 +415,132 @@
 
         function renderSiswa() {
             const tbody = document.getElementById('tabelSiswa');
-            const stats = document.getElementById('statsSiswa');
             const sorted = [...dataSiswa].sort((a,b) => a.nama.localeCompare(b.nama));
-            stats.innerHTML = `<div class="stat-item">Total Siswa: <strong>${dataSiswa.length}</strong></div>`;
-            
-            if (dataSiswa.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="4" style="padding:20px; text-align:center; color:#999;">Belum ada data siswa.</td></tr>';
+            document.getElementById('statsSiswa').innerHTML = `<div class="stat-item">Total: <strong>${dataSiswa.length}</strong></div>`;
+            if (!sorted.length) {
+                tbody.innerHTML = '<tr><td colspan="4" style="padding:20px; text-align:center; color:#999;">Belum ada data.</td></tr>';
                 return;
             }
-            
             tbody.innerHTML = sorted.map((s, i) => `
                 <tr>
-                    <td style="padding:8px; border-bottom:1px solid #eee;">${i + 1}</td>
+                    <td style="padding:8px; border-bottom:1px solid #eee;">${i+1}</td>
                     <td style="padding:8px; border-bottom:1px solid #eee;">${s.nama}</td>
                     <td style="padding:8px; border-bottom:1px solid #eee;"><span class="badge">${s.kelas}</span></td>
                     <td style="padding:8px; border-bottom:1px solid #eee;">
-                        <button class="btn btn-danger" onclick="hapusSiswa('${s.id}', '${s.nama.replace(/'/g, "\\'")}')">Hapus</button>
+                        <button class="btn btn-danger" onclick="hapusSiswa('${s.id}','${s.nama.replace(/'/g,"\\'")}')">Hapus</button>
                     </td>
                 </tr>
             `).join('');
         }
 
-        async function hapusSiswa(docId, namaSiswa) {
-            if(!confirm(`Hapus siswa "${namaSiswa}"? Data absensinya juga akan dihapus.`)) return;
-            const btn = event.target;
-            btn.disabled = true;
-            btn.innerHTML = '<span class="inline-loading"></span>';
-
+        async function hapusSiswa(id, nama) {
+            if (!confirm(`Hapus "${nama}"?`)) return;
             try {
-                // Hapus siswa
-                await db.ref('siswa/' + docId).remove();
-                
-                // Hapus absensi terkait
-                const snapshot = await db.ref('absensi').orderByChild('namaSiswa').equalTo(namaSiswa).once('value');
-                const updates = {};
-                snapshot.forEach(child => {
-                    updates[`absensi/${child.key}`] = null; // null = hapus di Realtime DB
-                });
-                if (Object.keys(updates).length > 0) {
-                    await db.ref().update(updates);
-                }
-
-                dataSiswa = dataSiswa.filter(s => s.id !== docId);
-                Object.keys(attendanceState).forEach(key => {
-                    if(key.startsWith(`${namaSiswa}|`)) delete attendanceState[key];
-                });
-                
+                await db.ref('siswa/' + id).remove();
+                const snap = await db.ref('absensi').orderByChild('namaSiswa').equalTo(nama).once('value');
+                const upd = {};
+                snap.forEach(c => upd[`absensi/${c.key}`] = null);
+                if (Object.keys(upd).length) await db.ref().update(upd);
+                dataSiswa = dataSiswa.filter(s => s.id !== id);
+                Object.keys(attendanceState).forEach(k => { if (k.startsWith(nama + '|')) delete attendanceState[k]; });
                 renderSiswa();
                 renderAbsensi();
                 updateKelasDropdowns();
-                updateConnectionStatus('connected', `Terhubung • ${dataSiswa.length} siswa, ${dataMapel.length} mapel`);
-            } catch (error) {
-                console.error('Error:', error);
-                alert('Gagal menghapus: ' + error.message);
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = 'Hapus';
-            }
+                updateConnectionStatus('connected', `✓ ${dataSiswa.length} siswa, ${dataMapel.length} mapel`);
+            } catch (e) { alert('Gagal: ' + e.message); }
         }
 
-        // ============ EXCEL UPLOAD (REALTIME DB) ============
+        // ============ UPLOAD EXCEL ============
         async function handleFileUpload(e) {
             const file = e.target.files[0];
-            if(!file) return;
-            
+            if (!file) return;
             const reader = new FileReader();
             reader.onload = async (evt) => {
                 try {
                     const data = new Uint8Array(evt.target.result);
-                    const workbook = XLSX.read(data, {type: 'array'});
-                    const sheet = workbook.Sheets[workbook.SheetNames[0]];
-                    const json = XLSX.utils.sheet_to_json(sheet, {header: 1});
-                    
-                    const existingKeys = new Set(dataSiswa.map(s => `${s.nama.toLowerCase()}|${s.kelas.toUpperCase()}`));
-                    const newKeys = new Set();
-                    const newSiswaList = [];
-                    let countSkipped = 0, countEmpty = 0;
-                    
-                    for(let i=1; i<json.length; i++) {
-                        const row = json[i];
-                        if(!row[0] || !row[1]) { countEmpty++; continue; }
-                        const nama = String(row[0]).trim();
-                        const kelas = String(row[1]).trim().toUpperCase();
-                        if (!nama || !kelas) { countEmpty++; continue; }
-                        
+                    const wb = XLSX.read(data, { type: 'array' });
+                    const json = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 });
+                    const existing = new Set(dataSiswa.map(s => `${s.nama.toLowerCase()}|${s.kelas}`));
+                    const seen = new Set();
+                    const newItems = [];
+                    let skip = 0, empty = 0;
+                    for (let i = 1; i < json.length; i++) {
+                        const r = json[i];
+                        if (!r[0] || !r[1]) { empty++; continue; }
+                        const nama = String(r[0]).trim();
+                        const kelas = String(r[1]).trim().toUpperCase();
+                        if (!nama || !kelas) { empty++; continue; }
                         const key = `${nama.toLowerCase()}|${kelas}`;
-                        if (existingKeys.has(key) || newKeys.has(key)) { countSkipped++; continue; }
-                        
-                        newSiswaList.push({ nama, kelas });
-                        newKeys.add(key);
+                        if (existing.has(key) || seen.has(key)) { skip++; continue; }
+                        newItems.push({ nama, kelas });
+                        seen.add(key);
                     }
-                    
-                    if (newSiswaList.length === 0) {
-                        document.getElementById('uploadStatus').innerHTML = `<p style="color: #f39c12;">⚠️ Tidak ada data baru (${countSkipped} duplikat, ${countEmpty} kosong).</p>`;
+                    if (!newItems.length) {
+                        document.getElementById('uploadStatus').innerHTML = `<p style="color:#f39c12;">⚠️ Tidak ada data baru (${skip} duplikat, ${empty} kosong)</p>`;
                         e.target.value = '';
                         return;
                     }
-
-                    document.getElementById('uploadStatus').innerHTML = `<p style="color: #667eea; font-weight: 600;">⏳ Mengupload ${newSiswaList.length} data...</p>`;
-                    
-                    // Realtime DB menggunakan update() untuk batch write
-                    const updates = {};
-                    newSiswaList.forEach(s => {
-                        const docId = safeDocId(`${s.nama}_${s.kelas}`);
-                        updates[`siswa/${docId}`] = {
-                            nama: s.nama,
-                            kelas: s.kelas,
-                            createdAt: firebase.database.ServerValue.TIMESTAMP
-                        };
+                    document.getElementById('uploadStatus').innerHTML = `<p style="color:#667eea;">⏳ Upload ${newItems.length} data...</p>`;
+                    const upd = {};
+                    newItems.forEach(s => {
+                        const id = safeId(`${s.nama}_${s.kelas}`);
+                        upd[`siswa/${id}`] = { nama: s.nama, kelas: s.kelas, createdAt: firebase.database.ServerValue.TIMESTAMP };
                     });
-                    
-                    await db.ref().update(updates);
-                    
-                    newSiswaList.forEach(s => {
-                        dataSiswa.push({ id: safeDocId(`${s.nama}_${s.kelas}`), nama: s.nama, kelas: s.kelas });
-                    });
-                    
+                    await db.ref().update(upd);
+                    newItems.forEach(s => dataSiswa.push({ id: safeId(`${s.nama}_${s.kelas}`), ...s }));
                     renderSiswa();
                     renderAbsensi();
                     updateKelasDropdowns();
-                    updateConnectionStatus('connected', `Terhubung • ${dataSiswa.length} siswa, ${dataMapel.length} mapel`);
                     e.target.value = '';
-                    
-                    let statusHTML = `<p style="color: #27ae60; font-weight: 600;">✅ Berhasil menambah <strong>${newSiswaList.length}</strong> data.</p>`;
-                    if (countSkipped > 0) statusHTML += `<p style="color: #f39c12; font-size: 13px;">⚠️ <strong>${countSkipped}</strong> duplikat dilewati.</p>`;
-                    document.getElementById('uploadStatus').innerHTML = statusHTML;
-                    setTimeout(() => { document.getElementById('uploadStatus').innerHTML = ''; }, 6000);
-                    
-                } catch (error) {
-                    console.error(error);
-                    document.getElementById('uploadStatus').innerHTML = `<p style="color: #e74c3c; font-weight: 600;">❌ Gagal: ${error.message}</p>`;
+                    document.getElementById('uploadStatus').innerHTML = `<p style="color:#27ae60;">✅ ${newItems.length} data ditambah (${skip} duplikat dilewati)</p>`;
+                    setTimeout(() => document.getElementById('uploadStatus').innerHTML = '', 5000);
+                } catch (err) {
+                    document.getElementById('uploadStatus').innerHTML = `<p style="color:#e74c3c;">❌ ${err.message}</p>`;
                 }
             };
             reader.readAsArrayBuffer(file);
         }
 
-        // ============ MAPEL LOGIC (REALTIME DB) ============
+        // ============ MAPEL ============
         function toggleKelasInput() {
-            const check = document.getElementById('semuaKelas');
-            const group = document.getElementById('groupKelasMapel');
-            const input = document.getElementById('kelasMapel');
-            if(check.checked) { group.style.display = 'none'; input.required = false; } 
-            else { group.style.display = 'block'; input.required = true; }
+            const c = document.getElementById('semuaKelas').checked;
+            document.getElementById('groupKelasMapel').style.display = c ? 'none' : 'block';
         }
 
-        function generateKodeFromNama(nama) {
-            const clean = nama.replace(/[^a-zA-Z]/g, '');
-            if (clean.length >= 3) return clean.substring(0, 3).toUpperCase();
-            return clean.toUpperCase().padEnd(3, 'X');
+        function genKode(nama) {
+            const cl = nama.replace(/[^a-zA-Z]/g, '');
+            return cl.length >= 3 ? cl.substring(0, 3).toUpperCase() : cl.toUpperCase().padEnd(3, 'X');
         }
 
         document.getElementById('formMapel').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const rawNama = document.getElementById('namaMapel').value.trim();
-            const rawKode = document.getElementById('kodeMapel').value.trim().toUpperCase();
-            const semua = document.getElementById('semuaKelas').checked;
-            const rawKelas = document.getElementById('kelasMapel').value;
+            const n = document.getElementById('namaMapel').value.trim();
+            const k = document.getElementById('kodeMapel').value.trim().toUpperCase();
+            const sm = document.getElementById('semuaKelas').checked;
+            const kl = document.getElementById('kelasMapel').value;
             const btn = document.getElementById('btnSubmitMapel');
-
-            if (!rawNama && !rawKode) { showAlert('alertMapel', '❌ Harap isi minimal salah satu: Nama atau Kode!', 'error'); return; }
-            if (!semua && !rawKelas) { showAlert('alertMapel', '❌ Pilih "Semua Kelas" atau isi daftar kelas!', 'error'); return; }
-
-            let finalNama = rawNama;
-            let finalKode = rawKode;
-            if (rawNama && !rawKode) finalKode = generateKodeFromNama(rawNama);
-            else if (rawKode && !rawNama) finalNama = rawKode;
-
-            if (dataMapel.some(m => m.kode === finalKode)) { showAlert('alertMapel', `❌ Kode "${finalKode}" sudah digunakan!`, 'error'); return; }
-
+            if (!n && !k) { showAlert('alertMapel', '❌ Isi minimal Nama atau Kode!', 'error'); return; }
+            if (!sm && !kl) { showAlert('alertMapel', '❌ Pilih kelas!', 'error'); return; }
+            let fn = n, fk = k;
+            if (n && !k) fk = genKode(n);
+            else if (k && !n) fn = k;
+            if (dataMapel.some(m => m.kode === fk)) { showAlert('alertMapel', `❌ Kode "${fk}" sudah ada!`, 'error'); return; }
             btn.disabled = true;
             btn.innerHTML = '<span class="inline-loading"></span> Menyimpan...';
-
             try {
-                const targetKelas = semua ? [] : rawKelas.split(',').map(k => k.trim().toUpperCase()).filter(k => k);
-                const docId = safeDocId(finalKode);
-                const mapelData = { nama: finalNama, kode: finalKode, semuaKelas: semua, kelas: targetKelas, createdAt: firebase.database.ServerValue.TIMESTAMP };
-
-                await db.ref('mapel/' + docId).set(mapelData);
-                
-                dataMapel.push({ id: docId, ...mapelData });
+                const kelas = sm ? [] : kl.split(',').map(x => x.trim().toUpperCase()).filter(x => x);
+                const id = safeId(fk);
+                const data = { nama: fn, kode: fk, semuaKelas: sm, kelas, createdAt: firebase.database.ServerValue.TIMESTAMP };
+                await db.ref('mapel/' + id).set(data);
+                dataMapel.push({ id, ...data });
                 renderMapel();
                 renderAbsensi();
                 e.target.reset();
                 document.getElementById('groupKelasMapel').style.display = 'block';
-                showAlert('alertMapel', `✅ "${finalNama}" (${finalKode}) disimpan!`, 'success');
-                updateConnectionStatus('connected', `Terhubung • ${dataSiswa.length} siswa, ${dataMapel.length} mapel`);
-            } catch (error) {
-                console.error('Error:', error);
-                showAlert('alertMapel', '❌ Gagal: ' + error.message, 'error');
+                showAlert('alertMapel', `✅ "${fn}" (${fk}) disimpan!`, 'success');
+                updateConnectionStatus('connected', `✓ ${dataSiswa.length} siswa, ${dataMapel.length} mapel`);
+            } catch (err) {
+                showAlert('alertMapel', '❌ ' + err.message, 'error');
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = '➕ Simpan Mapel';
@@ -622,153 +549,159 @@
 
         function renderMapel() {
             const tbody = document.getElementById('tabelMapel');
-            if (dataMapel.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="4" style="padding:20px; text-align:center; color:#999;">Belum ada mata pelajaran.</td></tr>';
+            if (!dataMapel.length) {
+                tbody.innerHTML = '<tr><td colspan="4" style="padding:20px; text-align:center; color:#999;">Belum ada.</td></tr>';
                 return;
             }
             tbody.innerHTML = dataMapel.map(m => {
-                let targetDisplay = m.semuaKelas ? '<span class="badge" style="background:#27ae60">SEMUA KELAS</span>' : m.kelas.map(k => `<span class="badge" style="background:#f39c12">${k}</span>`).join(' ');
+                const t = m.semuaKelas ? '<span class="badge" style="background:#27ae60">SEMUA</span>' : m.kelas.map(k => `<span class="badge" style="background:#f39c12">${k}</span>`).join(' ');
                 return `<tr>
                     <td style="padding:8px; border-bottom:1px solid #eee;"><strong>${m.kode}</strong></td>
                     <td style="padding:8px; border-bottom:1px solid #eee;">${m.nama}</td>
-                    <td style="padding:8px; border-bottom:1px solid #eee;">${targetDisplay}</td>
+                    <td style="padding:8px; border-bottom:1px solid #eee;">${t}</td>
                     <td style="padding:8px; border-bottom:1px solid #eee;">
-                        <button class="btn btn-danger" onclick="hapusMapel('${m.id}', '${m.kode}')">Hapus</button>
+                        <button class="btn btn-danger" onclick="hapusMapel('${m.id}','${m.kode}')">Hapus</button>
                     </td>
                 </tr>`;
             }).join('');
         }
 
-        async function hapusMapel(docId, kodeMapel) {
-            if(!confirm(`Hapus mapel "${kodeMapel}"? Semua data absensinya akan dihapus.`)) return;
-            const btn = event.target;
-            btn.disabled = true;
-            btn.innerHTML = '<span class="inline-loading"></span>';
-
+        async function hapusMapel(id, kode) {
+            if (!confirm(`Hapus "${kode}"?`)) return;
             try {
-                await db.ref('mapel/' + docId).remove();
-                
-                const snapshot = await db.ref('absensi').orderByChild('kodeMapel').equalTo(kodeMapel).once('value');
-                const updates = {};
-                snapshot.forEach(child => { updates[`absensi/${child.key}`] = null; });
-                if (Object.keys(updates).length > 0) await db.ref().update(updates);
-
-                dataMapel = dataMapel.filter(m => m.id !== docId);
-                Object.keys(attendanceState).forEach(key => {
-                    if(key.endsWith(`|${kodeMapel}`)) delete attendanceState[key];
-                });
-                
+                await db.ref('mapel/' + id).remove();
+                const snap = await db.ref('absensi').orderByChild('kodeMapel').equalTo(kode).once('value');
+                const upd = {};
+                snap.forEach(c => upd[`absensi/${c.key}`] = null);
+                if (Object.keys(upd).length) await db.ref().update(upd);
+                dataMapel = dataMapel.filter(m => m.id !== id);
+                Object.keys(attendanceState).forEach(k => { if (k.endsWith('|' + kode)) delete attendanceState[k]; });
                 renderMapel();
                 renderAbsensi();
-                updateConnectionStatus('connected', `Terhubung • ${dataSiswa.length} siswa, ${dataMapel.length} mapel`);
-            } catch (error) {
-                console.error('Error:', error);
-                alert('Gagal menghapus: ' + error.message);
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = 'Hapus';
-            }
+                updateConnectionStatus('connected', `✓ ${dataSiswa.length} siswa, ${dataMapel.length} mapel`);
+            } catch (e) { alert('Gagal: ' + e.message); }
         }
 
-        // ============ ABSENSI LOGIC (REALTIME DB) ============
-        function getAttendanceVal(siswaNama, mapelKode) {
-            const key = `${siswaNama}|${mapelKode}`;
-            return attendanceState[key] || "";
+        // ============ ABSENSI (OPTIMIZED) ============
+        let renderDebounceTimer = null;
+        function debouncedRender() {
+            clearTimeout(renderDebounceTimer);
+            renderDebounceTimer = setTimeout(renderAbsensi, 150);
         }
 
-        async function cycleAttendance(siswaNama, mapelKode) {
-            const key = `${siswaNama}|${mapelKode}`;
-            let currentVal = attendanceState[key] || "";
-            
-            let nextVal = "";
-            if (currentVal === "") nextVal = "X";
-            else if (currentVal === "X") nextVal = "V";
-            else if (currentVal === "V") nextVal = "";
-            
-            attendanceState[key] = nextVal;
-            renderAbsensi(); // Optimistic UI
-            
-            try {
-                const docId = attendanceDocId(siswaNama, mapelKode);
-                if (nextVal === "") {
-                    await db.ref('absensi/' + docId).remove();
-                } else {
-                    await db.ref('absensi/' + docId).set({
-                        namaSiswa: siswaNama,
-                        kodeMapel: mapelKode,
-                        value: nextVal,
-                        updatedAt: firebase.database.ServerValue.TIMESTAMP
-                    });
-                }
-            } catch (error) {
-                console.error('Error saving attendance:', error);
-                attendanceState[key] = currentVal; // Revert
-                renderAbsensi();
-                alert('Gagal menyimpan: ' + error.message);
-            }
-        }
-
-        function renderAbsensi() {
-            const search = document.getElementById('searchNama').value.toLowerCase();
-            const filterKelas = document.getElementById('filterKelas').value;
-            
-            let filteredSiswa = dataSiswa.filter(s => {
-                const matchName = s.nama.toLowerCase().includes(search);
-                const matchKelas = filterKelas === 'all' || s.kelas === filterKelas;
-                return matchName && matchKelas;
-            }).sort((a,b) => a.nama.localeCompare(b.nama));
-
-            const theadRow = document.getElementById('headerAbsensi');
-            let headerHTML = `<th class="no-kolom">No</th><th class="nama-kolom">Nama</th><th class="kelas-kolom">Kelas</th>`;
-            dataMapel.forEach(m => headerHTML += `<th title="${m.nama}">${m.kode}</th>`);
-            theadRow.innerHTML = headerHTML;
-
-            const tbody = document.getElementById('bodyAbsensi');
-            if(filteredSiswa.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="${3 + dataMapel.length}" style="padding:20px; text-align:center;">Tidak ada data.</td></tr>`;
-                document.getElementById('statsAbsensi').innerHTML = '';
-                return;
-            }
-
-            let bodyHTML = '', totalV = 0, totalX = 0;
-            filteredSiswa.forEach((s, filterIdx) => {
-                bodyHTML += `<tr>
-                    <td class="no-kolom">${filterIdx + 1}</td>
-                    <td class="nama-kolom">${s.nama}</td>
-                    <td class="kelas-kolom"><span class="badge">${s.kelas}</span></td>`;
-                
-                dataMapel.forEach(m => {
-                    const val = getAttendanceVal(s.nama, m.kode);
-                    let bgClass = 'cell-empty', displayVal = '-';
-                    if (val === 'V') { bgClass = 'cell-v'; displayVal = 'V'; totalV++; }
-                    else if (val === 'X') { bgClass = 'cell-x'; displayVal = 'X'; totalX++; }
-
-                    const safeNama = s.nama.replace(/'/g, "\\'");
-                    bodyHTML += `<td class="${bgClass} clickable-cell" onclick="cycleAttendance('${safeNama}', '${m.kode}')" title="Klik: - → X → V">${displayVal}</td>`;
-                });
-                bodyHTML += `</tr>`;
+        function setupAbsensiDelegation() {
+            document.getElementById('bodyAbsensi').addEventListener('click', (e) => {
+                const cell = e.target.closest('.clickable-cell');
+                if (!cell) return;
+                const nama = cell.dataset.nama;
+                const kode = cell.dataset.kode;
+                if (nama && kode) cycleAttendance(nama, kode, cell);
             });
-            tbody.innerHTML = bodyHTML;
+        }
 
+        function cycleAttendance(nama, kode, cellEl) {
+            const key = attendanceKey(nama, kode);
+            const cur = attendanceState[key] || "";
+            let next = "";
+            if (cur === "") next = "X";
+            else if (cur === "X") next = "V";
+            else if (cur === "V") next = "";
+
+            attendanceState[key] = next;
+            updateCellUI(cellEl, next);
+            updateStats();
+
+            // Non-blocking save
+            const docId = `abs_${safeId(nama)}__${safeId(kode)}`;
+            const ref = db.ref('absensi/' + docId);
+            const promise = next === "" ? ref.remove() : ref.set({
+                namaSiswa: nama, kodeMapel: kode, value: next,
+                updatedAt: firebase.database.ServerValue.TIMESTAMP
+            });
+            promise.catch(err => {
+                console.error('Save error:', err);
+                attendanceState[key] = cur;
+                updateCellUI(cellEl, cur);
+                updateStats();
+                alert('Gagal menyimpan: ' + err.message);
+            });
+        }
+
+        function updateCellUI(cell, val) {
+            cell.classList.remove('cell-v', 'cell-x', 'cell-empty', 'cell-flash');
+            void cell.offsetWidth;
+            if (val === 'V') { cell.classList.add('cell-v'); cell.textContent = 'V'; }
+            else if (val === 'X') { cell.classList.add('cell-x'); cell.textContent = 'X'; }
+            else { cell.classList.add('cell-empty'); cell.textContent = '-'; }
+            cell.classList.add('cell-flash');
+        }
+
+        function updateStats() {
+            let totalV = 0, totalX = 0;
+            Object.values(attendanceState).forEach(v => {
+                if (v === 'V') totalV++;
+                else if (v === 'X') totalX++;
+            });
+            const filtered = getFilteredSiswa();
             document.getElementById('statsAbsensi').innerHTML = `
-                <div class="stat-item">Siswa: <strong>${filteredSiswa.length}</strong></div>
+                <div class="stat-item">Siswa: <strong>${filtered.length}</strong></div>
                 <div class="stat-item">Mapel: <strong>${dataMapel.length}</strong></div>
-                ${dataMapel.length > 0 ? `
+                ${dataMapel.length ? `
                     <div class="stat-item" style="background:#ffffe0;">Total V: <strong>${totalV}</strong></div>
                     <div class="stat-item" style="background:#ffebee;">Total X: <strong>${totalX}</strong></div>
                 ` : ''}
             `;
         }
 
-        // ============ DOWNLOAD EXCEL ============
+        function getFilteredSiswa() {
+            const search = document.getElementById('searchNama').value.toLowerCase();
+            const kelas = document.getElementById('filterKelas').value;
+            return dataSiswa.filter(s => {
+                const mn = s.nama.toLowerCase().includes(search);
+                const mk = kelas === 'all' || s.kelas === kelas;
+                return mn && mk;
+            }).sort((a,b) => a.nama.localeCompare(b.nama));
+        }
+
+        function renderAbsensi() {
+            const filtered = getFilteredSiswa();
+            const thead = document.getElementById('headerAbsensi');
+            let h = `<th class="no-kolom">No</th><th class="nama-kolom">Nama</th><th class="kelas-kolom">Kelas</th>`;
+            dataMapel.forEach(m => h += `<th title="${m.nama}">${m.kode}</th>`);
+            thead.innerHTML = h;
+
+            const tbody = document.getElementById('bodyAbsensi');
+            if (!filtered.length) {
+                tbody.innerHTML = `<tr><td colspan="${3 + dataMapel.length}" style="padding:20px; text-align:center;">Tidak ada data.</td></tr>`;
+                document.getElementById('statsAbsensi').innerHTML = '';
+                return;
+            }
+
+            let html = '';
+            filtered.forEach((s, i) => {
+                html += `<tr><td class="no-kolom">${i+1}</td><td class="nama-kolom">${s.nama}</td><td class="kelas-kolom"><span class="badge">${s.kelas}</span></td>`;
+                dataMapel.forEach(m => {
+                    const val = attendanceState[attendanceKey(s.nama, m.kode)] || "";
+                    let cls = 'cell-empty', disp = '-';
+                    if (val === 'V') { cls = 'cell-v'; disp = 'V'; }
+                    else if (val === 'X') { cls = 'cell-x'; disp = 'X'; }
+                    html += `<td class="${cls} clickable-cell" data-nama="${s.nama.replace(/"/g,'&quot;')}" data-kode="${m.kode}">${disp}</td>`;
+                });
+                html += `</tr>`;
+            });
+            tbody.innerHTML = html;
+            updateStats();
+        }
+
+        // ============ DOWNLOAD ============
         function openDownloadModal() {
-            if(dataSiswa.length === 0) { alert("Data siswa masih kosong!"); return; }
+            if (!dataSiswa.length) { alert("Data kosong!"); return; }
             document.getElementById('downloadModal').classList.add('active');
         }
         function closeDownloadModal() { document.getElementById('downloadModal').classList.remove('active'); }
-        function selectRadio(type) {
-            document.querySelectorAll('.radio-option').forEach(el => el.classList.remove('selected'));
-            if(type === 'all') {
+        function selectRadio(t) {
+            document.querySelectorAll('.radio-option').forEach(e => e.classList.remove('selected'));
+            if (t === 'all') {
                 document.getElementById('optAllDiv').classList.add('selected');
                 document.getElementById('modalKelasWrapper').classList.remove('show');
             } else {
@@ -777,45 +710,43 @@
             }
         }
         function confirmDownload() {
-            const type = document.querySelector('input[name="dlType"]:checked').value;
-            let finalKelas = 'all';
-            if(type === 'specific') {
-                finalKelas = document.getElementById('modalKelasSelect').value;
-                if(!finalKelas) { alert("Pilih kelas terlebih dahulu!"); return; }
+            const t = document.querySelector('input[name="dlType"]:checked').value;
+            let k = 'all';
+            if (t === 'specific') {
+                k = document.getElementById('modalKelasSelect').value;
+                if (!k) { alert("Pilih kelas!"); return; }
             }
-            generateExcel(finalKelas);
+            generateExcel(k);
             closeDownloadModal();
         }
 
         function generateExcel(kelasFilter) {
-            let filteredSiswa = dataSiswa.filter(s => kelasFilter === 'all' || s.kelas === kelasFilter).sort((a,b) => a.nama.localeCompare(b.nama));
-            const wsData = [['No', 'Nama', 'Kelas', ...dataMapel.map(m => m.kode)]];
-            filteredSiswa.forEach((s, i) => {
+            const fs = dataSiswa.filter(s => kelasFilter === 'all' || s.kelas === kelasFilter).sort((a,b) => a.nama.localeCompare(b.nama));
+            const data = [['No', 'Nama', 'Kelas', ...dataMapel.map(m => m.kode)]];
+            fs.forEach((s, i) => {
                 const row = [i+1, s.nama, s.kelas];
                 dataMapel.forEach(m => {
-                    const val = getAttendanceVal(s.nama, m.kode);
-                    row.push(val === "" ? "-" : val);
+                    const v = attendanceState[attendanceKey(s.nama, m.kode)] || "";
+                    row.push(v === "" ? "-" : v);
                 });
-                wsData.push(row);
+                data.push(row);
             });
-
-            const ws = XLSX.utils.aoa_to_sheet(wsData);
-            const sHeader = { fill:{fgColor:{rgb:"667EEA"}}, font:{bold:true,color:{rgb:"FFFFFF"},sz:12}, alignment:{horizontal:"center",vertical:"center"}, border:{top:{style:"thin"},bottom:{style:"thin"},left:{style:"thin"},right:{style:"thin"}} };
-            const sYellow = { fill:{fgColor:{rgb:"FFFF00"}}, font:{bold:true,color:{rgb:"000000"},sz:11}, alignment:{horizontal:"center",vertical:"center"}, border:{top:{style:"thin"},bottom:{style:"thin"},left:{style:"thin"},right:{style:"thin"}} };
-            const sRed = { fill:{fgColor:{rgb:"FFCDD2"}}, font:{bold:true,color:{rgb:"C62828"},sz:11}, alignment:{horizontal:"center",vertical:"center"}, border:{top:{style:"thin"},bottom:{style:"thin"},left:{style:"thin"},right:{style:"thin"}} };
-            const sWhite = { fill:{fgColor:{rgb:"FFFFFF"}}, font:{color:{rgb:"000000"},sz:11}, alignment:{horizontal:"center",vertical:"center"}, border:{top:{style:"thin"},bottom:{style:"thin"},left:{style:"thin"},right:{style:"thin"}} };
-            const sText = { fill:{fgColor:{rgb:"FFFFFF"}}, font:{color:{rgb:"000000"},sz:11}, alignment:{horizontal:"left",vertical:"center"}, border:{top:{style:"thin"},bottom:{style:"thin"},left:{style:"thin"},right:{style:"thin"}} };
-
+            const ws = XLSX.utils.aoa_to_sheet(data);
+            const sH = { fill:{fgColor:{rgb:"667EEA"}}, font:{bold:true,color:{rgb:"FFFFFF"},sz:12}, alignment:{horizontal:"center",vertical:"center"}, border:{top:{style:"thin"},bottom:{style:"thin"},left:{style:"thin"},right:{style:"thin"}} };
+            const sY = { fill:{fgColor:{rgb:"FFFF00"}}, font:{bold:true,color:{rgb:"000000"},sz:11}, alignment:{horizontal:"center",vertical:"center"}, border:{top:{style:"thin"},bottom:{style:"thin"},left:{style:"thin"},right:{style:"thin"}} };
+            const sR = { fill:{fgColor:{rgb:"FFCDD2"}}, font:{bold:true,color:{rgb:"C62828"},sz:11}, alignment:{horizontal:"center",vertical:"center"}, border:{top:{style:"thin"},bottom:{style:"thin"},left:{style:"thin"},right:{style:"thin"}} };
+            const sW = { fill:{fgColor:{rgb:"FFFFFF"}}, font:{color:{rgb:"000000"},sz:11}, alignment:{horizontal:"center",vertical:"center"}, border:{top:{style:"thin"},bottom:{style:"thin"},left:{style:"thin"},right:{style:"thin"}} };
+            const sT = { fill:{fgColor:{rgb:"FFFFFF"}}, font:{color:{rgb:"000000"},sz:11}, alignment:{horizontal:"left",vertical:"center"}, border:{top:{style:"thin"},bottom:{style:"thin"},left:{style:"thin"},right:{style:"thin"}} };
             const range = XLSX.utils.decode_range(ws['!ref']);
-            for(let R = range.s.r; R <= range.e.r; ++R) {
-                for(let C = range.s.c; C <= range.e.c; ++C) {
-                    const addr = XLSX.utils.encode_cell({r:R,c:C});
-                    if(!ws[addr]) continue;
-                    if(R===0) ws[addr].s = sHeader;
-                    else if(C===1) ws[addr].s = sText;
+            for (let R = range.s.r; R <= range.e.r; ++R) {
+                for (let C = range.s.c; C <= range.e.c; ++C) {
+                    const a = XLSX.utils.encode_cell({r:R,c:C});
+                    if (!ws[a]) continue;
+                    if (R===0) ws[a].s = sH;
+                    else if (C===1) ws[a].s = sT;
                     else {
-                        const v = ws[addr].v;
-                        ws[addr].s = v==='V' ? sYellow : v==='X' ? sRed : sWhite;
+                        const v = ws[a].v;
+                        ws[a].s = v==='V' ? sY : v==='X' ? sR : sW;
                     }
                 }
             }
