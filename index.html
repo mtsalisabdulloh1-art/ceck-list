@@ -58,7 +58,19 @@
         tbody tr:nth-child(even) td.cell-empty { background-color: #F9F9F9 !important; }
         .clickable-cell { cursor: pointer; user-select: none; transition: background-color 0.2s; }
         .clickable-cell:active { transform: scale(0.95); }
+        .locked-cell { cursor: not-allowed; user-select: none; opacity: 0.85; }
+        .mapel-header { cursor: pointer; user-select: none; }
+        .mapel-header:active { background: #5568d3 !important; }
         .filter-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 15px; padding: 15px; background: #f8f9ff; border-radius: 8px; }
+        .control-bar { display: flex; gap: 25px; flex-wrap: wrap; align-items: center; margin-bottom: 15px; padding: 12px 15px; background: #f0f2ff; border-radius: 8px; }
+        .switch-wrap { display: flex; align-items: center; gap: 10px; font-weight: 600; color: #555; font-size: 14px; }
+        .switch { position: relative; display: inline-block; width: 46px; height: 24px; flex-shrink: 0; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: #ccc; transition: .3s; border-radius: 24px; }
+        .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background: white; transition: .3s; border-radius: 50%; }
+        .switch input:checked + .slider { background: #27ae60; }
+        .switch input:checked + .slider:before { transform: translateX(22px); }
+        #switchHide:checked + .slider { background: #f39c12; }
         .stats { display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; }
         .stat-item { background: #f0f2ff; padding: 8px 15px; border-radius: 8px; font-size: 14px; color: #555; }
         .stat-item strong { color: #667eea; }
@@ -83,6 +95,8 @@
         .alert-warning { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
         .sync-badge { display: inline-block; padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; background: #fff3cd; color: #856404; }
         .row-check { width: 18px; height: 18px; cursor: pointer; accent-color: #667eea; }
+        .mapel-filter-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #f8f9ff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 8px; cursor: pointer; }
+        .mapel-filter-item:hover { background: #eef1ff; }
     </style>
 </head>
 <body>
@@ -199,11 +213,24 @@
         <!-- TAB 3: PANEL ABSENSI -->
         <div id="tab-absensi" class="tab-content">
             <div class="card">
-                <h2>📋 Panel Absensi (Klik untuk Mengubah)</h2>
+                <h2>📋 Panel Absensi</h2>
                 <div class="hint-box">
-                    💡 <strong>Cara Menggunakan:</strong> Klik sel mata pelajaran.
-                    Urutan: <strong>-</strong> (Awal) → <strong>X</strong> (Klik 1) → <strong>V</strong> (Klik 2) → <strong>-</strong> (Klik 3).
+                    💡 <strong>Klik sel</strong> untuk ubah: <strong>-</strong> → <strong>X</strong> → <strong>V</strong> → <strong>-</strong>.
+                    <strong>Tekan lama judul mapel</strong> untuk isi satu kolom sekaligus (V/X/- semua).
                 </div>
+
+                <!-- SAKLAR KONTROL -->
+                <div class="control-bar">
+                    <div class="switch-wrap">
+                        <label class="switch"><input type="checkbox" id="switchInput" checked onchange="toggleInput(this)"><span class="slider"></span></label>
+                        <span>✏️ Input Absensi (V/X/-)</span>
+                    </div>
+                    <div class="switch-wrap">
+                        <label class="switch"><input type="checkbox" id="switchHide" onchange="toggleHideList(this)"><span class="slider"></span></label>
+                        <span>🙈 Sembunyikan Daftar</span>
+                    </div>
+                </div>
+
                 <div class="legend">
                     <span><div class="legend-box" style="background:#FFFFFF; color:#ccc; display:flex; align-items:center; justify-content:center; font-size:12px;">-</div> Awal / Kosong</span>
                     <span><div class="legend-box" style="background:#FFCDD2"></div> X (Tidak)</span>
@@ -211,9 +238,11 @@
                 </div>
                 <div class="filter-bar">
                     <input type="text" id="searchNama" placeholder="Cari Nama Siswa..." oninput="renderAbsensi()" style="padding:8px; border:1px solid #ccc; border-radius:4px; flex:1; min-width:150px;">
-                    <select id="filterKelas" onchange="renderAbsensi()" style="padding:8px; border:1px solid #ccc; border-radius:4px; min-width:150px;">
+                    <select id="filterKelas" onchange="renderAbsensi()" style="padding:8px; border:1px solid #ccc; border-radius:4px; min-width:140px;">
                         <option value="all">Semua Kelas</option>
                     </select>
+                    <button class="btn btn-info" id="btnMapelFilter" onclick="openMapelFilter()" style="padding:8px 14px;">📚 Pilih Mapel (Semua)</button>
+                    <button class="btn btn-secondary" onclick="resetFilter()" style="padding:8px 14px;">🔄 Reset Filter</button>
                     <div style="flex-grow:1;"></div>
                     <button class="btn btn-warning" onclick="openDownloadModal()">📥 Download Excel</button>
                     <button class="btn btn-secondary" onclick="window.print()">🖨️ Print</button>
@@ -257,6 +286,41 @@
             <div style="margin-top:20px; text-align:right;">
                 <button class="btn btn-secondary" onclick="closeDownloadModal()">Batal</button>
                 <button class="btn btn-warning" onclick="confirmDownload()">Download Sekarang</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL ISI SEMUA (LONG PRESS HEADER) -->
+    <div class="modal-overlay" id="bulkFillModal">
+        <div class="modal">
+            <h3 id="bulkFillTitle">Isi Semua</h3>
+            <p style="color:#666; margin-bottom:15px; font-size:14px;">Terapkan ke semua siswa yang tampil (sesuai filter nama & kelas) untuk mapel ini:</p>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+                <button class="btn" style="background:#FFFF00; color:#000; font-weight:bold;" onclick="applyBulkFill('V')">✓ V Semua (Kuning)</button>
+                <button class="btn" style="background:#FFCDD2; color:#C62828; font-weight:bold;" onclick="applyBulkFill('X')">✗ X Semua (Merah)</button>
+                <button class="btn btn-secondary" onclick="applyBulkFill('')">– Semua (Kosongkan)</button>
+            </div>
+            <div style="margin-top:20px; text-align:right;">
+                <button class="btn btn-secondary" onclick="closeBulkFill()">Batal</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PILIH MAPEL -->
+    <div class="modal-overlay" id="mapelFilterModal">
+        <div class="modal">
+            <h3>📚 Pilih Mata Pelajaran Ditampilkan</h3>
+            <div class="hint-box" style="font-size:12px;">
+                ℹ️ Centang mapel yang ingin ditampilkan. Hanya mapel tercentang yang muncul di layar & hasil Excel.
+            </div>
+            <label class="mapel-filter-item" style="background:#eef1ff; border-color:#667eea;">
+                <input type="checkbox" id="checkAllMapelFilter" class="row-check" onchange="toggleAllMapelFilter(this)">
+                <strong>Tampilkan Semua Mapel</strong>
+            </label>
+            <div id="mapelFilterList" style="max-height:320px; overflow-y:auto; margin-top:10px;"></div>
+            <div style="margin-top:20px; text-align:right;">
+                <button class="btn btn-secondary" onclick="closeMapelFilter()">Batal</button>
+                <button class="btn btn-primary" onclick="applyMapelFilter()">✔️ Terapkan</button>
             </div>
         </div>
     </div>
@@ -317,7 +381,7 @@
 
     <script>
         // ============================================================
-        // ===== FIREBASE CONFIGURATION (PROJECT BARU) =====
+        // ===== FIREBASE CONFIGURATION =====
         // ============================================================
         const firebaseConfig = {
             apiKey: "AIzaSyBKvVXI1-2pb9kfJamzKjYYD5VecQqf0OA",
@@ -336,8 +400,13 @@
         let dataSiswa = JSON.parse(localStorage.getItem('dataSiswa')) || [];
         let dataMapel = JSON.parse(localStorage.getItem('dataMapel')) || [];
         let attendanceState = JSON.parse(localStorage.getItem('attendanceState')) || {};
-        let selectedSiswa = new Set(); // key: nama|kelas
+        let selectedSiswa = new Set();
         let editSiswaIndex = -1, editMapelIndex = -1;
+        let mapelFilter = null;
+        let inputEnabled = true;   // saklar input
+        let hideList = false;      // saklar sembunyikan daftar
+        let headerPressTimer = null;
+        let bulkFillKode = null;
 
         // ============================================================
         // ===== FIREBASE HELPERS =====
@@ -724,9 +793,91 @@
             saveData(); renderMapel(); renderAbsensi(); closeEditMapel();
         }
 
+        // ===== FILTER MAPEL =====
+        function getVisibleMapel() {
+            if (mapelFilter === null) return dataMapel;
+            return dataMapel.filter(m => mapelFilter.has(m.kode));
+        }
+        function updateMapelFilterButton() {
+            const btn = document.getElementById('btnMapelFilter');
+            if (!btn) return;
+            if (mapelFilter !== null) {
+                const validKodes = new Set(dataMapel.map(m => m.kode));
+                mapelFilter.forEach(k => { if (!validKodes.has(k)) mapelFilter.delete(k); });
+                if (dataMapel.length > 0 && mapelFilter.size === dataMapel.length) mapelFilter = null;
+            }
+            btn.innerHTML = mapelFilter === null ? '📚 Pilih Mapel (Semua)' : `📚 Pilih Mapel (${mapelFilter.size}/${dataMapel.length})`;
+        }
+        function openMapelFilter() {
+            if (dataMapel.length === 0) { alert('Belum ada mata pelajaran. Tambahkan dulu di tab Mata Pelajaran.'); return; }
+            const list = document.getElementById('mapelFilterList');
+            list.innerHTML = dataMapel.map((m, i) => {
+                const checked = (mapelFilter === null || mapelFilter.has(m.kode)) ? 'checked' : '';
+                return `<label class="mapel-filter-item">
+                    <input type="checkbox" class="row-check mapel-filter-cb" value="${i}" ${checked} onchange="syncMapelFilterMaster()">
+                    <span><strong>${m.kode}</strong> — ${m.nama}</span>
+                </label>`;
+            }).join('');
+            syncMapelFilterMaster();
+            document.getElementById('mapelFilterModal').classList.add('active');
+        }
+        function toggleAllMapelFilter(master) { document.querySelectorAll('.mapel-filter-cb').forEach(cb => cb.checked = master.checked); }
+        function syncMapelFilterMaster() {
+            const cbs = document.querySelectorAll('.mapel-filter-cb');
+            document.getElementById('checkAllMapelFilter').checked = cbs.length > 0 && Array.from(cbs).every(cb => cb.checked);
+        }
+        function applyMapelFilter() {
+            const checkedIdx = Array.from(document.querySelectorAll('.mapel-filter-cb:checked')).map(cb => parseInt(cb.value));
+            if (checkedIdx.length === dataMapel.length) mapelFilter = null;
+            else mapelFilter = new Set(checkedIdx.map(i => dataMapel[i].kode));
+            closeMapelFilter(); renderAbsensi();
+        }
+        function closeMapelFilter() { document.getElementById('mapelFilterModal').classList.remove('active'); }
+
+        function resetFilter() {
+            document.getElementById('searchNama').value = '';
+            document.getElementById('filterKelas').value = 'all';
+            mapelFilter = null;
+            renderAbsensi();
+        }
+
+        // ===== SAKLAR INPUT & SEMBUNYIKAN =====
+        function toggleInput(cb) { inputEnabled = cb.checked; renderAbsensi(); }
+        function toggleHideList(cb) { hideList = cb.checked; renderAbsensi(); }
+
+        // ===== LONG PRESS HEADER → ISI SEMUA =====
+        function startHeaderPress(kode) {
+            cancelHeaderPress();
+            headerPressTimer = setTimeout(() => { headerPressTimer = null; openBulkFillMenu(kode); }, 500);
+        }
+        function cancelHeaderPress() {
+            if (headerPressTimer) { clearTimeout(headerPressTimer); headerPressTimer = null; }
+        }
+        function openBulkFillMenu(kode) {
+            if (!inputEnabled) { alert('🔒 Saklar INPUT sedang MATI. Aktifkan dulu untuk mengubah absensi.'); return; }
+            bulkFillKode = kode;
+            const m = dataMapel.find(x => x.kode === kode);
+            document.getElementById('bulkFillTitle').textContent = `Isi Semua: ${kode}${m ? ' (' + m.nama + ')' : ''}`;
+            document.getElementById('bulkFillModal').classList.add('active');
+        }
+        function applyBulkFill(val) {
+            if (bulkFillKode === null) return;
+            const students = getFilteredSiswaForAbsensi();
+            if (students.length === 0) { alert('Tidak ada siswa yang cocok dengan filter.'); return; }
+            const label = val === '' ? '- (kosong)' : val;
+            if (!confirm(`Terapkan "${label}" untuk mapel ${bulkFillKode} ke ${students.length} siswa yang tampil?`)) return;
+            students.forEach(s => {
+                const key = `${s.nama}|${bulkFillKode}`;
+                if (val === '') delete attendanceState[key]; else attendanceState[key] = val;
+            });
+            saveData(); renderAbsensi(); closeBulkFill();
+        }
+        function closeBulkFill() { document.getElementById('bulkFillModal').classList.remove('active'); bulkFillKode = null; }
+
         // ===== ABSENSI =====
         function getAttendanceVal(siswaNama, mapelKode) { return attendanceState[`${siswaNama}|${mapelKode}`] || ""; }
         function cycleAttendance(siswaNama, mapelKode) {
+            if (!inputEnabled) return; // terkunci
             const key = `${siswaNama}|${mapelKode}`;
             let currentVal = attendanceState[key] || "";
             let nextVal = "";
@@ -734,44 +885,71 @@
             attendanceState[key] = nextVal;
             saveData(); renderAbsensi();
         }
-        function renderAbsensi() {
+        function getFilteredSiswaForAbsensi() {
             const search = document.getElementById('searchNama').value.toLowerCase();
             const filterKelas = document.getElementById('filterKelas').value;
-            let filteredSiswa = dataSiswa.filter(s => {
+            return dataSiswa.filter(s => {
                 const matchName = s.nama.toLowerCase().includes(search);
                 const matchKelas = filterKelas === 'all' || s.kelas === filterKelas;
                 return matchName && matchKelas;
             }).sort((a,b) => a.nama.localeCompare(b.nama));
+        }
+        function renderAbsensi() {
+            updateMapelFilterButton();
+            const visibleMapel = getVisibleMapel();
+            const searchRaw = document.getElementById('searchNama').value;
+            const filteredSiswa = getFilteredSiswaForAbsensi();
+
             const theadRow = document.getElementById('headerAbsensi');
             let headerHTML = `<th class="no-kolom">No</th><th class="nama-kolom">Nama</th><th class="kelas-kolom">Kelas</th>`;
-            dataMapel.forEach(m => { headerHTML += `<th title="${m.nama}">${m.kode}</th>`; });
+            visibleMapel.forEach(m => {
+                const safeKode = m.kode.replace(/'/g, "\\'");
+                headerHTML += `<th class="mapel-header" title="${m.nama} — tekan lama untuk isi semua"
+                    onmousedown="startHeaderPress('${safeKode}')" onmouseup="cancelHeaderPress()" onmouseleave="cancelHeaderPress()"
+                    ontouchstart="startHeaderPress('${safeKode}')" ontouchend="cancelHeaderPress()" ontouchmove="cancelHeaderPress()"
+                    oncontextmenu="return false">${m.kode}</th>`;
+            });
             theadRow.innerHTML = headerHTML;
+
             const tbody = document.getElementById('bodyAbsensi');
+            const colspan = 3 + visibleMapel.length;
+
+            // Saklar sembunyikan daftar: hanya muncul saat mengetik nama
+            if (hideList && searchRaw.trim() === '') {
+                tbody.innerHTML = `<tr><td colspan="${colspan}" style="padding:30px; text-align:center; color:#999;">🔒 Daftar tersembunyi. Ketik nama siswa pada kolom pencarian untuk menampilkan.</td></tr>`;
+                document.getElementById('statsAbsensi').innerHTML = `<div class="stat-item">🙈 Daftar disembunyikan — ketik nama untuk menampilkan</div>`;
+                return;
+            }
+
             if(filteredSiswa.length === 0) {
-                const colspan = 3 + dataMapel.length;
                 tbody.innerHTML = `<tr><td colspan="${colspan}" style="padding:20px; text-align:center;">Tidak ada data siswa yang cocok.</td></tr>`;
                 document.getElementById('statsAbsensi').innerHTML = ''; return;
             }
+
             let bodyHTML = '', totalV = 0, totalX = 0;
+            const cellClass = inputEnabled ? 'clickable-cell' : 'locked-cell';
+            const cellTitle = inputEnabled ? 'Klik: - → X → V' : '🔒 Input terkunci';
             filteredSiswa.forEach((s, filterIdx) => {
                 bodyHTML += `<tr><td class="no-kolom">${filterIdx + 1}</td><td class="nama-kolom">${s.nama}</td><td class="kelas-kolom"><span class="badge">${s.kelas}</span></td>`;
-                dataMapel.forEach(m => {
+                visibleMapel.forEach(m => {
                     const val = getAttendanceVal(s.nama, m.kode);
                     let bgClass = 'cell-empty', displayVal = '-';
                     if (val === 'V') { bgClass = 'cell-v'; displayVal = 'V'; totalV++; }
                     else if (val === 'X') { bgClass = 'cell-x'; displayVal = 'X'; totalX++; }
                     const safeNama = s.nama.replace(/'/g, "\\'");
-                    bodyHTML += `<td class="${bgClass} clickable-cell" onclick="cycleAttendance('${safeNama}', '${m.kode}')" title="Klik: - → X → V">${displayVal}</td>`;
+                    const safeKode = m.kode.replace(/'/g, "\\'");
+                    bodyHTML += `<td class="${bgClass} ${cellClass}" onclick="cycleAttendance('${safeNama}', '${safeKode}')" title="${cellTitle}">${displayVal}</td>`;
                 });
                 bodyHTML += `</tr>`;
             });
             tbody.innerHTML = bodyHTML;
             document.getElementById('statsAbsensi').innerHTML = `
                 <div class="stat-item">Siswa Ditampilkan: <strong>${filteredSiswa.length}</strong></div>
-                <div class="stat-item">Jumlah Mapel: <strong>${dataMapel.length}</strong></div>
-                ${dataMapel.length > 0 ? `
+                <div class="stat-item">Mapel Ditampilkan: <strong>${visibleMapel.length}</strong> / ${dataMapel.length}</div>
+                ${visibleMapel.length > 0 ? `
                     <div class="stat-item" style="background:#ffffe0; border:1px solid #ffeeba;">Total V: <strong>${totalV}</strong></div>
-                    <div class="stat-item" style="background:#ffebee; border:1px solid #ffcdd2;">Total X: <strong>${totalX}</strong></div>` : ''}`;
+                    <div class="stat-item" style="background:#ffebee; border:1px solid #ffcdd2;">Total X: <strong>${totalX}</strong></div>` : ''}
+                ${!inputEnabled ? `<div class="stat-item" style="background:#f8d7da; border:1px solid #f5c6cb;">🔒 Input Terkunci</div>` : ''}`;
         }
 
         // ===== EXPORT EXCEL =====
@@ -789,11 +967,12 @@
             generateExcel(finalKelas); closeDownloadModal();
         }
         function generateExcel(kelasFilter) {
+            const visibleMapel = getVisibleMapel();
             let filteredSiswa = dataSiswa.filter(s => kelasFilter === 'all' ? true : s.kelas === kelasFilter).sort((a,b) => a.nama.localeCompare(b.nama));
-            const wsData = [['No', 'Nama', 'Kelas', ...dataMapel.map(m => m.kode)]];
+            const wsData = [['No', 'Nama', 'Kelas', ...visibleMapel.map(m => m.kode)]];
             filteredSiswa.forEach((s, i) => {
                 const row = [i+1, s.nama, s.kelas];
-                dataMapel.forEach(m => { const val = getAttendanceVal(s.nama, m.kode); row.push(val === "" ? "-" : val); });
+                visibleMapel.forEach(m => { const val = getAttendanceVal(s.nama, m.kode); row.push(val === "" ? "-" : val); });
                 wsData.push(row);
             });
             const ws = XLSX.utils.aoa_to_sheet(wsData);
@@ -812,7 +991,7 @@
                     else { const val = ws[addr].v; ws[addr].s = val === 'V' ? styleYellow : (val === 'X' ? styleRed : styleWhite); }
                 }
             }
-            ws['!cols'] = [{wch:5}, {wch:30}, {wch:15}, ...dataMapel.map(()=>({wch:3}))];
+            ws['!cols'] = [{wch:5}, {wch:30}, {wch:15}, ...visibleMapel.map(()=>({wch:3}))];
             ws['!freeze'] = { xSplit: 3, ySplit: 1 };
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "Absensi");
