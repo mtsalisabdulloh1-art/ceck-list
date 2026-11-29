@@ -128,6 +128,11 @@
         
         .mapel-filter-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #f8f9ff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 8px; cursor: pointer; }
         .mapel-filter-item:hover { background: #eef1ff; }
+
+        /* Rekap Specific Styles */
+        .rekap-count { font-size: 18px; font-weight: bold; color: #e74c3c; margin-right: 5px; }
+        .rekap-list { font-size: 12px; color: #555; display: block; margin-top: 4px; line-height: 1.4; }
+        .rekap-badge { background: #ffebee; color: #c62828; padding: 2px 6px; border-radius: 4px; margin-right: 4px; display: inline-block; border: 1px solid #ffcdd2; }
     </style>
 </head>
 <body>
@@ -141,6 +146,8 @@
             <div class="tab active" onclick="switchTab('siswa')">👥 Data Siswa</div>
             <div class="tab" onclick="switchTab('mapel')">📖 Mata Pelajaran</div>
             <div class="tab" onclick="switchTab('absensi')">📋 Panel Absensi</div>
+            <!-- TAB BARU UNTUK REKAP -->
+            <div class="tab" onclick="switchTab('rekap'); renderRekap()">⚠️ Rekap Siswa X</div>
         </div>
 
         <!-- TAB 1: DATA SISWA -->
@@ -304,6 +311,40 @@
                 </div>
             </div>
         </div>
+
+        <!-- TAB 4: REKAP ABSENSI (BARU) -->
+        <div id="tab-rekap" class="tab-content">
+            <div class="card">
+                <h2>⚠️ Rekap Ketidakhadiran (Nilai X)</h2>
+                <div class="hint-box">
+                    ℹ️ Tabel ini hanya menampilkan siswa yang memiliki nilai <strong>X</strong>. Siswa tanpa nilai X tidak akan muncul.
+                </div>
+                
+                <div class="filter-bar">
+                    <input type="text" id="searchRekap" placeholder="🔍 Cari Nama Siswa atau Kelas..." oninput="renderRekap()" style="padding:8px; border:1px solid #ccc; border-radius:4px; flex:1; min-width:200px;">
+                </div>
+
+                <div class="stats" id="statsRekap"></div>
+                
+                <div class="table-wrapper">
+                    <table style="width:100%; border-collapse:collapse;">
+                        <thead style="background:#e74c3c; color:white; position:sticky; top:0;">
+                            <tr>
+                                <th style="padding:10px; width:50px;">No</th>
+                                <th style="padding:10px; text-align:left;">Nama Siswa</th>
+                                <th style="padding:10px; text-align:left;">Kelas</th>
+                                <th style="padding:10px; text-align:center;">Total X</th>
+                                <th style="padding:10px; text-align:left;">Rincian Mata Pelajaran</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelRekap">
+                            <!-- Data akan diisi oleh JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
     </div>
 
     <!-- MODAL DOWNLOAD -->
@@ -541,10 +582,11 @@
         function switchTab(tabId) {
             document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
             document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-            const tabs = ['siswa', 'mapel', 'absensi'];
+            const tabs = ['siswa', 'mapel', 'absensi', 'rekap'];
             document.querySelectorAll('.tab')[tabs.indexOf(tabId)].classList.add('active');
             document.getElementById('tab-' + tabId).classList.add('active');
             if(tabId === 'absensi') renderAbsensi();
+            if(tabId === 'rekap') renderRekap();
         }
 
         function saveData() { cacheLocal(); updateKelasDropdowns(); pushToFirebase(); }
@@ -1018,6 +1060,82 @@
                     <div class="stat-item" style="background:#ffffe0; border:1px solid #ffeeba;">Total V: <strong>${totalV}</strong></div>
                     <div class="stat-item" style="background:#ffebee; border:1px solid #ffcdd2;">Total X: <strong>${totalX}</strong></div>` : ''}
                 ${!inputEnabled ? `<div class="stat-item" style="background:#f8d7da; border:1px solid #f5c6cb;">🔒 Input Terkunci</div>` : ''}`;
+        }
+
+        // ===== FUNGSI REKAP ABSENSI (BARU) =====
+        function renderRekap() {
+            const tbody = document.getElementById('tabelRekap');
+            const searchVal = document.getElementById('searchRekap').value.toLowerCase();
+            
+            // Kumpulkan data siswa yang punya nilai X
+            let rekapData = [];
+            
+            dataSiswa.forEach(s => {
+                let mapelX = [];
+                
+                // Cek setiap mapel yang ada
+                dataMapel.forEach(m => {
+                    const key = `${s.nama}|${m.kode}`;
+                    if (attendanceState[key] === 'X') {
+                        mapelX.push(m.nama); // Simpan NAMA mapel, bukan kodenya agar lebih jelas
+                    }
+                });
+
+                // Hanya masukkan jika ada minimal 1 X
+                if (mapelX.length > 0) {
+                    rekapData.push({
+                        ...s,
+                        countX: mapelX.length,
+                        listMapel: mapelX
+                    });
+                }
+            });
+
+            // Filter Pencarian (Nama atau Kelas)
+            let filteredRekap = rekapData.filter(item => {
+                const matchName = item.nama.toLowerCase().includes(searchVal);
+                const matchKelas = item.kelas.toLowerCase().includes(searchVal);
+                return matchName || matchKelas;
+            });
+
+            // Sorting: Urutkan dari yang paling banyak X
+            filteredRekap.sort((a, b) => b.countX - a.countX);
+
+            // Render Stats
+            document.getElementById('statsRekap').innerHTML = `
+                <div class="stat-item" style="background:#ffebee; border:1px solid #ffcdd2; color:#c62828;">
+                    Total Siswa Bermasalah: <strong>${filteredRekap.length}</strong>
+                </div>
+            `;
+
+            // Render Table
+            if (filteredRekap.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="padding:20px; text-align:center; color:#27ae60;">✅ Tidak ada siswa dengan nilai X. Bagus!</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filteredRekap.map((item, idx) => {
+                // Buat HTML untuk badge mapel
+                const badgesHtml = item.listMapel.map(mapel => 
+                    `<span class="rekap-badge">${mapel}</span>`
+                ).join('');
+
+                return `
+                <tr>
+                    <td style="padding:10px; border-bottom:1px solid #eee; text-align:center;">${idx + 1}</td>
+                    <td style="padding:10px; border-bottom:1px solid #eee; font-weight:600;">${item.nama}</td>
+                    <td style="padding:10px; border-bottom:1px solid #eee;"><span class="badge">${item.kelas}</span></td>
+                    <td style="padding:10px; border-bottom:1px solid #eee; text-align:center;">
+                        <span class="rekap-count">${item.countX}</span> Kali
+                    </td>
+                    <td style="padding:10px; border-bottom:1px solid #eee; text-align:left;">
+                        <div class="rekap-list">
+                            ${badgesHtml}
+                        </div>
+                    </td>
+                </tr>
+                `;
+            }).join('');
         }
 
         // ===== EXPORT EXCEL =====
